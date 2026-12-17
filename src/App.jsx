@@ -14,7 +14,7 @@ class App extends React.Component {
         date: { results: movies },
       } = await axios.get(MOVIE_URL)
       //console.log(movies.date.results)
-      this.setState({ movies })
+      this.setState({ movies, isLoading: false })
     }
 
   componentDidMount(){

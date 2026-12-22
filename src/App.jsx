@@ -1,15 +1,18 @@
 import React from 'react'
 import axios from 'axios'
 import Movie from './Movie'
+import './App.css'
 
 const API_KEY = import.meta.env.VITE_TMDB_API_KEY    // .env.local에 적은 API 키를 가져온다
 const MOVIE_URL = `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&language=ko-KR&sort_by=vote_average.desc&vote_count.gte=1000`
+const GENRE_URL = `https://api.themoviedb.org/3/genre/movie/list?api_key=${API_KEY}&language=ko-KR`
 const IMG_URL = 'https://image.tmdb.org/t/p/w342'
 
 class App extends React.Component {
     state = {
         isLoading: true,
         movies: [],
+        genres: [],
     }
 
     getMovies = async () => {
@@ -17,8 +20,16 @@ class App extends React.Component {
             data: { results: movies },
         } = await axios.get(MOVIE_URL)
         //console.log(movies.data.results)
-        this.setState({ movies, isLoading: false })
+        const {
+            data: { genres },
+        } = await axios.get(GENRE_URL)        
+        this.setState({ movies, genres, isLoading: false })
     }    
+
+    getGenreNames = (genreIds) => {
+        const { genres } = this.state
+        return genreIds.map((id) => genres.find((genre) => genre.id === id).name)
+    }
 
     componentDidMount() {
         this.getMovies()
@@ -28,22 +39,28 @@ class App extends React.Component {
         const { isLoading, movies } = this.state
         // We are ready 부분에 영화 데이터를 출력
         return (
-            <div>
-                {isLoading
-                    ? 'Loading...'
-                    : movies.map((movie) => {
-                        console.log(movie)
-                        return (
-                          <Movie 
-                            id={movie.id}
-                            year={movie.release_date.slice(0, 4)} 
-                            title={movie.tltie}
-                            summary={movie.overview}
-                            poster={IMG_URL + movie.poster_path}
-                          />
-                        )
-                    })}
-            </div>
+            <section className="container">
+                {isLoading ? (
+                    <div className="loader">
+                        <span className="loader__text">Loading...</span>
+                    </div>
+                ) : (
+                    <div className="movies">
+                        {movies.map((movie) => {
+                            return (
+                                <Movie
+                                    key={movie.id}
+                                    year={movie.release_date.slice(0, 4)}
+                                    title={movie.title}
+                                    summary={movie.overview}
+                                    poster={IMG_URL + movie.poster_path}
+                                    genres={this.getGenreNames(movie.genre_ids)}
+                                />
+                            )
+                        })}
+                    </div>
+                )}
+            </section>
         )
     }
 }
